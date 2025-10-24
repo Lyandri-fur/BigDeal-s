@@ -1,0 +1,65 @@
+{% extends "base.html" %} 
+{% block content %}
+
+<div class="container mx-auto mt-5 p-4">
+    <h2 class="text-3xl font-bold mb-4">Painel de Administração</h2>
+    <p class="mb-6">Bem-vindo(a), Administrador(a) <span class="font-semibold">{{ current_user.nome }}</span>. Gerencie todos os perfis abaixo.</p>
+    
+    <div class="space-y-4">
+        {% if perfis %}
+            {% for perfil in perfis %}
+            <div class="bg-white p-4 shadow-md rounded-lg flex flex-col md:flex-row justify-between items-start md:items-center">
+                
+                <div class="mb-3 md:mb-0 flex-grow">
+                    <h5 class="text-xl font-semibold text-indigo-700">{{ perfil.nome }} (ID: {{ perfil.id }})</h5>
+                    
+                    <p class="text-sm text-gray-600 mb-1">
+                        <span class="font-bold">Email:</span> {{ perfil.email }} | 
+                        <span class="font-bold">Profissão:</span> {{ perfil.profissao }} | 
+                        <span class="font-bold">Admin:</span> {% if perfil.is_admin %}SIM{% else %}NÃO{% endif %}
+                    </p>
+                    
+                    <p class="text-sm text-gray-600 mb-1">
+                        <span class="font-bold">Plano Ativo:</span> 
+                        {% if perfil.plano_ativo and perfil.data_vencimento > now %} 
+                            <span class="text-green-600">SIM</span> até {{ perfil.data_vencimento.strftime('%d/%m/%Y') }}
+                        {% else %} 
+                            <span class="text-red-600">NÃO (Vencido)</span>
+                        {% endif %}
+                    </p>
+                    
+                    <p class="text-sm text-gray-600 mb-0">
+                        <span class="font-bold">Avaliações:</span> {{ perfil.media_avaliacao }} (Total: {{ perfil.total_avaliacoes }})
+                    </p>
+                </div>
+                
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ url_for('editar', id=perfil.id) }}" class="px-3 py-1 text-white bg-blue-500 rounded text-sm hover:bg-blue-600">Editar</a>
+                    
+                    {% if perfil.destaque %}
+                        <form method="POST" action="{{ url_for('admin_toggle_destaque', id=perfil.id, action='desativar') }}" class="inline-block">
+                            <button type="submit" class="px-3 py-1 text-white bg-yellow-500 rounded text-sm hover:bg-yellow-600">Remover Destaque</button>
+                        </form>
+                    {% else %}
+                        <form method="POST" action="{{ url_for('admin_toggle_destaque', id=perfil.id, action='ativar') }}" class="inline-block">
+                            <button type="submit" class="px-3 py-1 text-white bg-green-500 rounded text-sm hover:bg-green-600">Destacar</button>
+                        </form>
+                    {% endif %}
+
+                    <form method="POST" action="{{ url_for('admin_ativar_plano', id=perfil.id, dias=30) }}" class="inline-block">
+                        <button type="submit" class="px-3 py-1 text-white bg-indigo-500 rounded text-sm hover:bg-indigo-600">Ativar Plano (30d)</button>
+                    </form>
+                    
+                    <form method="POST" action="{{ url_for('remover', id=perfil.id) }}" class="inline-block">
+                        <button type="submit" class="px-3 py-1 text-white bg-red-500 rounded text-sm hover:bg-red-600" onclick="return confirm('Tem certeza que deseja remover este perfil?')">Remover</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="p-4 bg-yellow-100 text-yellow-800 border border-yellow-400 rounded">Nenhum perfil de usuário encontrado no sistema.</div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+
+{% block title %}Perfil: {{ perfil.nome }} ({{ perfil.profissao }}){% endblock %}
+
+{% block content %}
+
+<div class="max-w-6xl mx-auto mt-10 p-6 bg-white rounded-lg shadow-xl">
+    
+    <div class="flex flex-col md:flex-row gap-8 pb-6 border-b border-gray-200">
+        
+        <div class="flex-shrink-0">
+            {% if perfil.foto %}
+                <img src="{{ url_for('uploaded_file', filename=perfil.foto) }}" alt="Foto de {{ perfil.nome }}" class="w-32 h-32 object-cover rounded-full shadow-lg border-4 border-emerald-400">
+            {% else %}
+                <div class="w-32 h-32 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 text-6xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="flex-grow">
+            <h1 class="text-4xl font-bold text-gray-800 mb-1">{{ perfil.nome }}</h1>
+            <h2 class="text-2xl text-indigo-600 font-semibold mb-3">{{ perfil.profissao }}</h2>
+
+            <div class="flex items-center space-x-2 text-lg font-medium text-gray-700">
+                <span class="text-xl font-extrabold text-yellow-500">{{ media_avaliacao|round(1) }} / 5.0</span>
+                <span class="text-2xl">
+                    {% for i in range(5) %}
+                        {% if i < media_avaliacao|int %} 
+                            <span class="text-yellow-500">★</span>
+                        {% else %}
+                            <span class="text-gray-300">★</span>
+                        {% endif %}
+                    {% endfor %}
+                </span>
+                <span class="text-sm text-gray-500">({{ total_avaliacoes }} avaliações)</span>
+            </div>
+
+            <p class="mt-4 text-gray-700">
+                <span class="font-semibold">Categoria:</span> {{ perfil.categoria }}
+            </p>
+            <p class="text-gray-700">
+                <span class="font-semibold">Localidade:</span> {{ perfil.cidade }}
+            </p>
+            <p class="text-gray-700">
+                <span class="font-semibold">Telefone:</span> {{ perfil.telefone }}
+            </p>
+            
+            {% if current_user.is_authenticated and current_user.id == perfil.id %}
+                <div class="mt-4 flex space-x-4">
+                    <a href="{{ url_for('editar', id=perfil.id) }}" class="px-4 py-2 bg-indigo-500 text-white rounded-md hover:bg-indigo-600 transition duration-150 shadow-md">
+                        <i class="fas fa-edit mr-2"></i> Editar Meu Perfil
+                    </a>
+                    <form action="{{ url_for('remover', id=perfil.id) }}" method="POST" onsubmit="return confirm('Tem certeza que deseja remover seu perfil? Esta ação é irreversível.');">
+                        <button type="submit" class="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition duration-150 shadow-md">
+                            <i class="fas fa-trash mr-2"></i> Remover Perfil
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+
+        </div>
+    </div>
+    
+    <div class="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-2">
+            
+            <div>
+                <h3 class="text-2xl font-semibold text-gray-800 border-b pb-2 mb-4">Sobre o Profissional</h3>
+                <p class="text-gray-700 whitespace-pre-line">{{ perfil.descricao }}</p>
+            </div>
+
+            <div class="mt-10">
+                <h3 class="text-2xl font-semibold text-gray-800 border-b pb-2 mb-6">Avaliações dos Clientes ({{ total_avaliacoes }})</h3>
+
+                {% if current_user.is_authenticated and current_user.id != perfil.id and not usuario_ja_avaliou %}
+                    <div class="mb-8 p-6 bg-gray-50 rounded-lg border border-gray-200 shadow-inner">
+                        <h4 class="text-xl font-medium text-gray-700 mb-4">Deixar Sua Avaliação</h4>
+                        <form method="POST" action="{{ url_for('avaliar', id=perfil.id) }}" class="space-y-4">
+                            {{ avaliacao_form.hidden_tag() }}
+
+                            <div>
+                                {{ avaliacao_form.nota.label(class_='block text-sm font-medium text-gray-700') }}
+                                {{ avaliacao_form.nota(class_='mt-1 p-2 w-full border border-gray-300 rounded-md shadow-sm bg-white focus:ring-emerald-500 focus:border-emerald-500') }}
+                                {% for error in avaliacao_form.nota.errors %}
+                                    <span class="text-red-500 text-xs italic">{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                            
+                            <div>
+                                {{ avaliacao_form.comentario.label(class_='block text-sm font-medium text-gray-700') }}
+                                {{ avaliacao_form.comentario(class_='mt-1 p-2 w-full border border-gray-300 rounded-md shadow-sm h-20 focus:ring-emerald-500 focus:border-emerald-500', placeholder='Comentário opcional sobre o serviço...') }}
+                                {% for error in avaliacao_form.comentario.errors %}
+                                    <span class="text-red-500 text-xs italic">{{ error }}</span>
+                                {% endfor %}
+                            </div>
+
+                            <button type="submit" class="px-4 py-2 bg-emerald-600 text-white font-semibold rounded-md shadow-md hover:bg-emerald-700 transition duration-150">
+                                Enviar Avaliação
+                            </button>
+                        </form>
+                    </div>
+                {% elif current_user.is_authenticated and usuario_ja_avaliou %}
+                    <div class="mb-8 p-4 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 rounded-md">
+                        <i class="fas fa-check-circle mr-2"></i> Você já enviou uma avaliação para este perfil.
+                    </div>
+                {% elif not current_user.is_authenticated %}
+                    <div class="mb-8 p-4 bg-blue-100 border-l-4 border-blue-500 text-blue-700 rounded-md">
+                        <i class="fas fa-sign-in-alt mr-2"></i> <a href="{{ url_for('login') }}" class="font-semibold underline">Faça login</a> para poder enviar uma avaliação.
+                    </div>
+                {% endif %}
+                
+                {% if avaliacoes %}
+                    <div class="space-y-6">
+                        {% for avaliacao in avaliacoes %}
+                            <div class="p-4 border border-gray-200 rounded-lg shadow-sm bg-white hover:bg-gray-50 transition duration-100">
+                                <div class="flex justify-between items-start">
+                                    <p class="font-semibold text-gray-800">{{ avaliacao.avaliador_usuario.nome if avaliacao.avaliador_usuario else 'Usuário Removido' }}</p>
+                                    <span class="text-lg font-extrabold text-yellow-500 flex items-center">
+                                        {{ avaliacao.nota }}.0 <span class="text-xl ml-1">★</span>
+                                    </span>
+                                </div>
+                                <p class="text-sm text-gray-500 mb-2">
+                                    Avaliado em {{ avaliacao.criado_em.strftime('%d/%m/%Y') }}
+                                </p>
+                                {% if avaliacao.comentario %}
+                                    <p class="text-gray-600 italic mt-1">"{{ avaliacao.comentario }}"</p>
+                                {% else %}
+                                    <p class="text-gray-400 italic text-sm mt-1">Nenhum comentário fornecido.</p>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-gray-500 italic">Este profissional ainda não recebeu avaliações. Seja o primeiro!</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="lg:col-span-1">
+            <div class="sticky top-4">
+                <div class="p-6 bg-indigo-50 rounded-lg border border-indigo-200 shadow-md">
+                    <h3 class="text-2xl font-semibold text-indigo-800 mb-4 border-b pb-2">Contate o Profissional</h3>
+                    
+                    {% if current_user.is_authenticated and current_user.id != perfil.id %}
+                        <form method="POST" action="{{ url_for('contato', id=perfil.id) }}" class="space-y-4">
+                            
+                            {{ mensagem_form.hidden_tag() }} 
+
+                            <div>
+                                <p class="text-sm text-indigo-700 mb-2">Você está contatando como: <span class="font-bold">{{ current_user.email }}</span></p>
+                                
+                                {{ mensagem_form.assunto.label(class_='block text-sm font-medium text-gray-700') }}
+                                {{ mensagem_form.assunto(class_='mt-1 p-2 w-full border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500', placeholder='Assunto da Mensagem') }}
+                                {% for error in mensagem_form.assunto.errors %}
+                                    <span class="text-red-500 text-xs italic">{{ error }}</span>
+                                {% endfor %}
+                            </div>
+                            
+                            <div>
+                                {{ mensagem_form.corpo.label(class_='block text-sm font-medium text-gray-700') }}
+                                {{ mensagem_form.corpo(class_='mt-1 p-2 w-full border border-gray-300 rounded-md shadow-sm h-32 focus:ring-indigo-500 focus:border-indigo-500', placeholder='Descreva o serviço ou pedido de orçamento...') }}
+                                {% for error in mensagem_form.corpo.errors %}
+                                    <span class="text-red-500 text-xs italic">{{ error }}</span>
+                                {% endfor %}
+                            </div>
+
+                            <button type="submit" class="w-full px-4 py-2 bg-indigo-600 text-white font-semibold rounded-md shadow-lg hover:bg-indigo-700 transition duration-150">
+                                <i class="fas fa-paper-plane mr-2"></i> Enviar Mensagem
+                            </button>
+                        </form>
+                    {% elif not current_user.is_authenticated %}
+                        <div class="p-4 bg-white border-l-4 border-indigo-500 text-indigo-700 rounded-md shadow-inner">
+                            <i class="fas fa-lock mr-2"></i> <a href="{{ url_for('login') }}" class="font-semibold underline">Faça login</a> para enviar uma mensagem a este profissional.
+                        </div>
+                    {% else %}
+                        <div class="p-4 bg-white border-l-4 border-gray-500 text-gray-700 rounded-md shadow-inner">
+                            <i class="fas fa-info-circle mr-2"></i> Você não pode enviar mensagens ao seu próprio perfil.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

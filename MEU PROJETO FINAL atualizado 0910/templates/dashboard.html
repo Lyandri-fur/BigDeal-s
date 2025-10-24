@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+    <h2 class="text-3xl font-extrabold text-gray-900">
+        <span class="text-indigo-600">Painel Profissional</span> - Olá, {{ current_user.nome }}
+    </h2>
+    
+    {% if current_user.plano_ativo and current_user.data_vencimento > now %}
+        {% set dias_restantes = (current_user.data_vencimento - now).days %}
+        <div class="p-4 rounded-lg 
+            {% if dias_restantes <= 7 %}
+                bg-red-100 text-red-800 border border-red-400
+            {% else %}
+                bg-green-100 text-green-800 border border-green-400
+            {% endif %}
+        ">
+            Seu plano está **Ativo** e válido até **{{ current_user.data_vencimento.strftime('%d/%m/%Y') }}**. 
+            {% if dias_restantes <= 7 %}
+                🚨 **Atenção:** Faltam apenas **{{ dias_restantes }} dias** para o vencimento.
+            {% else %}
+                Faltam **{{ dias_restantes }} dias**.
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="p-4 bg-yellow-100 text-yellow-800 border border-yellow-400 rounded-lg">
+            Seu perfil está **Inativo** ou o plano venceu em **{{ current_user.data_vencimento.strftime('%d/%m/%Y') }}**. Para aparecer nos resultados de busca, ative seu plano!
+            <a href="{{ url_for('editar', id=current_user.id) }}" class="font-semibold text-yellow-700 hover:text-yellow-900 underline ml-2">Gerenciar Plano</a>
+        </div>
+    {% endif %}
+
+    <div class="bg-white shadow overflow-hidden sm:rounded-lg p-6">
+        <h3 class="text-2xl font-semibold border-b pb-3 mb-4 flex items-center">
+            Caixa de Entrada 📥 <span class="text-base text-gray-500 ml-3">({{ mensagens_recebidas | length }} Mensagens)</span>
+        </h3>
+        
+        {% if mensagens_recebidas %}
+            <ul class="divide-y divide-gray-200">
+                {% for msg in mensagens_recebidas %}
+                {% set remetente = msg.remetente %}
+                <li class="py-4 px-2 hover:bg-gray-50 cursor-pointer">
+                    <div class="flex justify-between items-start">
+                        <div class="flex flex-col">
+                            <span class="text-sm font-semibold 
+                                {% if not msg.lida %}
+                                    text-indigo-600
+                                {% else %}
+                                    text-gray-800
+                                {% endif %}
+                            ">
+                                Assunto: {{ msg.assunto }} 
+                                {% if not msg.lida %}
+                                    <span class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">Novo</span>
+                                {% endif %}
+                            </span>
+                            <span class="text-xs text-gray-500 mt-1">De: 
+                                {% if remetente %}
+                                    **{{ remetente.nome }}** ({{ remetente.email }})
+                                {% else %}
+                                    Usuário Não Cadastrado ({{ msg.email_remetente }})
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-gray-400">{{ msg.criado_em.strftime('%d/%m/%Y %H:%M') }}</span>
+                            <button type="button" 
+                                class="mt-2 text-xs font-medium text-white bg-indigo-500 hover:bg-indigo-600 px-3 py-1 rounded-full shadow-sm transition duration-150 ease-in-out"
+                                onclick="openModal('{{ msg.id }}', '{{ msg.assunto | escape }}', '{{ remetente.nome if remetente else 'Usuário' }}')"
+                                data-mensagem-id="{{ msg.id }}" 
+                                data-assunto="{{ msg.assunto }}"
+                                data-corpo="{{ msg.corpo | escape }}"
+                                data-remetente-nome="{{ remetente.nome if remetente else 'Usuário' }}"
+                                data-remetente-email="{{ remetente.email if remetente else msg.email_remetente }}"
+                            >
+                                Responder
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-3 p-3 bg-gray-50 border border-gray-200 rounded text-sm text-gray-700 whitespace-pre-wrap">
+                        {{ msg.corpo }}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-center text-gray-500 py-10">Você não possui mensagens em sua caixa de entrada.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div id="resposta-modal" class="fixed inset-0 bg-gray-600 bg-opacity-75 overflow-y-auto h-full w-full z-50 hidden">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div class="mt-3 text-center">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">Responder Mensagem</h3>
+            <div class="mt-2 px-7 py-3">
+                <p id="modal-remetente" class="text-sm text-gray-500 font-medium"></p>
+                <p id="modal-assunto" class="text-sm text-gray-500"></p>
+                <hr class="my-3"/>
+                <p class="text-left text-sm font-semibold text-gray-700 mb-2">Mensagem Original:</p>
+                <p id="modal-corpo-original" class="text-left text-sm text-gray-600 bg-gray-100 p-2 rounded max-h-32 overflow-y-auto whitespace-pre-wrap"></p>
+
+                <form id="form-resposta" method="POST" action="">
+                    {{ form_resposta.hidden_tag() }}
+                    <div class="mt-4 text-left">
+                        {{ form_resposta.corpo.label(class="block text-sm font-medium text-gray-700") }}
+                        {{ form_resposta.corpo(class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm", rows="4") }}
+                        {% for error in form_resposta.corpo.errors %}
+                            <span class="text-red-500 text-xs">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="items-center px-4 py-3">
+                        <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm">
+                            Enviar Resposta
+                        </button>
+                        <button type="button" onclick="closeModal()" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Armazenamos o template da URL fora do Jinja para evitar a conversão prematura.
+    // Usamos um truque no url_for com '0' e substituímos o '0' pela string 'PLACEHOLDER'
+    // ou simplesmente criamos a string de URL base no JS. 
+    
+    // A melhor maneira é passar a URL base para o JavaScript:
+    const base_url_responder = "{{ url_for('responder_mensagem', mensagem_id=0) }}".slice(0, -1);
+    // Exemplo: base_url_responder será "/responder_mensagem/"
+
+    function openModal(msgId, assunto, remetenteNome) {
+        // 1. Configura a action do formulário para a rota correta
+        const form = document.getElementById('form-resposta');
+        
+        // CORREÇÃO CRÍTICA: Concatena a URL base com o ID
+        form.action = base_url_responder + msgId;
+        
+        // 2. Preenche os detalhes da mensagem original no modal
+        const button = document.querySelector(`[data-mensagem-id="${msgId}"]`);
+        
+        const corpoOriginal = button.getAttribute('data-corpo');
+        const remetenteEmail = button.getAttribute('data-remetente-email');
+        
+        document.getElementById('modal-remetente').textContent = `Para: ${remetenteNome} <${remetenteEmail}>`;
+        document.getElementById('modal-assunto').textContent = `Assunto Original: ${assunto}`;
+        document.getElementById('modal-corpo-original').textContent = corpoOriginal;
+        
+        // 3. Limpa o campo de resposta anterior
+        document.getElementById('corpo').value = ''; 
+
+        // 4. Exibe o modal
+        document.getElementById('resposta-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('resposta-modal').classList.add('hidden');
+    }
+</script>
+{% endblock %}

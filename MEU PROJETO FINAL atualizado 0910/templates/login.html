@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Login - Acesso à Área do Usuário{% endblock %}
+
+{% block content %}
+
+<div class="max-w-md mx-auto bg-white p-8 rounded-lg shadow-xl mt-12">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6 border-b pb-2 text-center">Acessar Sua Conta</h1>
+
+    <form method="POST" action="{{ url_for('login') }}" class="space-y-6">
+        {{ form.hidden_tag() }}
+
+        <div>
+            {{ form.email.label(class_='block text-sm font-medium text-gray-700') }}
+            {{ form.email(class_='mt-1 p-3 w-full border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500', placeholder='seu@email.com') }}
+            {% for error in form.email.errors %}
+                <span class="text-red-500 text-xs italic">{{ error }}</span>
+            {% endfor %}
+        </div>
+        
+        <div>
+            {{ form.senha.label(class_='block text-sm font-medium text-gray-700') }}
+            {{ form.senha(class_='mt-1 p-3 w-full border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500', placeholder='Sua Senha') }}
+            {% for error in form.senha.errors %}
+                <span class="text-red-500 text-xs italic">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <button type="submit" class="w-full px-4 py-3 bg-indigo-600 text-white font-semibold rounded-md shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+            {{ form.submit.label.text if form.submit else 'Entrar' }}
+        </button>
+    </form>
+    
+    <p class="text-center text-sm text-gray-600 mt-6">
+        Não tem uma conta? 
+        <a href="{{ url_for('registro') }}" class="font-medium text-emerald-600 hover:text-emerald-500">Cadastre-se aqui</a>
+    </p>
+</div>
+
+{% endblock %}
